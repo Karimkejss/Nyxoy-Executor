@@ -1,0 +1,223 @@
+local UserInputService = game:GetService("UserInputService")
+local CoreGui = game:GetService("CoreGui")
+local HttpService = game:GetService("HttpService")
+local TeleportService = game:GetService("TeleportService")
+local Players = game:GetService("Players")
+local setclipboard = setclipboard or print
+
+local LocalPlayer = Players.LocalPlayer
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "NyxoysPremiumUI"
+ScreenGui.Parent = CoreGui
+ScreenGui.ResetOnSpawn = false
+
+-- Theme & Global
+local CurrentThemeColor = Color3.fromRGB(100, 0, 255)
+local UIStrokes = {}
+
+local function makeDraggable(obj)
+    local dragging, dragInput, dragStart, startPos
+    obj.InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+            dragging = true; dragStart = input.Position; startPos = obj.Position
+            input.Changed:Connect(function() if input.UserInputState == Enum.UserInputState.End then dragging = false end end)
+        end
+    end)
+    obj.InputChanged:Connect(function(input) if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then dragInput = input end end)
+    UserInputService.InputChanged:Connect(function(input)
+        if input == dragInput and dragging then
+            local delta = input.Position - dragStart
+            obj.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+        end
+    end)
+end
+
+-- 1. TOGGLE BUTTON
+local ToggleBtn = Instance.new("TextButton", ScreenGui)
+ToggleBtn.Size = UDim2.new(0, 60, 0, 60); ToggleBtn.Position = UDim2.new(0.05, 0, 0.1, 0)
+ToggleBtn.BackgroundColor3 = Color3.fromRGB(10, 10, 10); ToggleBtn.Text = "N"; ToggleBtn.TextColor3 = Color3.fromRGB(255, 255, 255); ToggleBtn.TextSize = 35
+Instance.new("UICorner", ToggleBtn).CornerRadius = UDim.new(0, 15)
+local MainStroke = Instance.new("UIStroke", ToggleBtn); MainStroke.Color = CurrentThemeColor; table.insert(UIStrokes, MainStroke)
+makeDraggable(ToggleBtn)
+
+-----------------------------------------------------------
+-- 2. MENUS & BYPASS
+-----------------------------------------------------------
+local KeyMenu = Instance.new("Frame", ScreenGui)
+KeyMenu.Size = UDim2.new(0, 350, 0, 250); KeyMenu.Position = UDim2.new(0.5, -175, 0.5, -125); KeyMenu.BackgroundColor3 = Color3.fromRGB(15, 15, 15); KeyMenu.Visible = false
+Instance.new("UICorner", KeyMenu)
+local KStroke = Instance.new("UIStroke", KeyMenu); KStroke.Color = CurrentThemeColor; table.insert(UIStrokes, KStroke)
+makeDraggable(KeyMenu)
+
+local AdminBypassFrame = Instance.new("Frame", ScreenGui)
+AdminBypassFrame.Size = UDim2.new(0, 350, 0, 200); AdminBypassFrame.Position = UDim2.new(0.5, -175, 0.5, -100); AdminBypassFrame.BackgroundColor3 = Color3.fromRGB(15, 15, 15); AdminBypassFrame.Visible = false
+Instance.new("UICorner", AdminBypassFrame)
+local ABStroke = Instance.new("UIStroke", AdminBypassFrame); ABStroke.Color = Color3.fromRGB(0, 255, 100); ABStroke.Thickness = 2
+
+local AdminText = Instance.new("TextLabel", AdminBypassFrame)
+AdminText.Size = UDim2.new(0.9, 0, 0.9, 0); AdminText.Position = UDim2.new(0.05, 0, 0.05, 0); AdminText.BackgroundTransparency = 1; AdminText.TextColor3 = Color3.fromRGB(255, 255, 255); AdminText.Font = Enum.Font.GothamBold; AdminText.TextSize = 18; AdminText.TextWrapped = true; AdminText.Text = "We Detected That You Are An Admin Of This Script So We Skipped The Key System For You"
+
+-- Key Menu Items
+local CopyLinkBtn = Instance.new("TextButton", KeyMenu); CopyLinkBtn.Size = UDim2.new(1, 0, 0, 50); CopyLinkBtn.BackgroundTransparency = 1; CopyLinkBtn.Text = "Get Key at: https://discord.gg/5HcWjvZWgt\n(Click to Copy)"; CopyLinkBtn.TextColor3 = Color3.fromRGB(150, 150, 255); CopyLinkBtn.Font = Enum.Font.Gotham; CopyLinkBtn.TextSize = 12
+CopyLinkBtn.MouseButton1Click:Connect(function() setclipboard("https://discord.gg/5HcWjvZWgt") end)
+local KeyBox = Instance.new("TextBox", KeyMenu); KeyBox.Size = UDim2.new(0.8, 0, 0, 45); KeyBox.Position = UDim2.new(0.1, 0, 0.45, 0); KeyBox.PlaceholderText = "Enter Key..."; KeyBox.BackgroundColor3 = Color3.fromRGB(25, 25, 25); KeyBox.TextColor3 = Color3.fromRGB(255, 255, 255); Instance.new("UICorner", KeyBox)
+local VerifyBtn = Instance.new("TextButton", KeyMenu); VerifyBtn.Size = UDim2.new(0.6, 0, 0, 40); VerifyBtn.Position = UDim2.new(0.2, 0, 0.75, 0); VerifyBtn.BackgroundColor3 = CurrentThemeColor; VerifyBtn.Text = "VERIFY"; VerifyBtn.Font = Enum.Font.GothamBold; Instance.new("UICorner", VerifyBtn); VerifyBtn.TextColor3 = Color3.fromRGB(255,255,255)
+
+-----------------------------------------------------------
+-- 3. MAIN MENU SETUP
+-----------------------------------------------------------
+local MainMenu = Instance.new("Frame", ScreenGui)
+MainMenu.Size = UDim2.new(0, 550, 0, 350); MainMenu.Position = UDim2.new(0.5, -275, 0.5, -175); MainMenu.BackgroundColor3 = Color3.fromRGB(15, 15, 15); MainMenu.Visible = false
+Instance.new("UICorner", MainMenu)
+local MStroke = Instance.new("UIStroke", MainMenu); MStroke.Color = CurrentThemeColor; table.insert(UIStrokes, MStroke)
+makeDraggable(MainMenu)
+
+local Sidebar = Instance.new("Frame", MainMenu); Sidebar.Size = UDim2.new(0, 120, 1, 0); Sidebar.BackgroundColor3 = Color3.fromRGB(10, 10, 10); Instance.new("UICorner", Sidebar)
+local Container = Instance.new("Frame", MainMenu); Container.Size = UDim2.new(0, 410, 1, 0); Container.Position = UDim2.new(0, 130, 0, 0); Container.BackgroundTransparency = 1
+
+local function createTabBtn(text, pos)
+    local b = Instance.new("TextButton", Sidebar); b.Size = UDim2.new(0.9, 0, 0, 30); b.Position = UDim2.new(0.05, 0, 0, pos); b.BackgroundColor3 = Color3.fromRGB(30, 30, 30); b.Text = text; b.TextColor3 = Color3.fromRGB(255, 255, 255); b.Font = Enum.Font.GothamBold; b.TextSize = 10; Instance.new("UICorner", b)
+    return b
+end
+
+local function createPage()
+    local p = Instance.new("Frame", Container); p.Size = UDim2.new(1, 0, 1, 0); p.BackgroundTransparency = 1; p.Visible = false
+    return p
+end
+
+local ExecTabBtn = createTabBtn("Executor", 40)
+local HubTabBtn = createTabBtn("Scripts", 75)
+local SaveTabBtn = createTabBtn("Saved Scripts", 110)
+local ServerTabBtn = createTabBtn("Server Tools", 145)
+local ThemeTabBtn = createTabBtn("Themes", 180)
+
+local ExecPage = createPage(); ExecPage.Visible = true
+local HubPage = createPage()
+local SavedPage = createPage()
+local ServerPage = createPage()
+local ThemePage = createPage()
+
+-- [EXECUTOR PAGE]
+local ScriptBox = Instance.new("TextBox", ExecPage); ScriptBox.Size = UDim2.new(0.95, 0, 0, 220); ScriptBox.Position = UDim2.new(0, 0, 0.1, 0); ScriptBox.BackgroundColor3 = Color3.fromRGB(10, 10, 10); ScriptBox.TextColor3 = Color3.fromRGB(0, 255, 150); ScriptBox.Text = ""; ScriptBox.PlaceholderText = "-- Paste your script here..."; ScriptBox.MultiLine = true; ScriptBox.ClearTextOnFocus = false; Instance.new("UICorner", ScriptBox)
+local RunBtn = Instance.new("TextButton", ExecPage); RunBtn.Size = UDim2.new(0.45, 0, 0, 40); RunBtn.Position = UDim2.new(0, 0, 0.8, 0); RunBtn.BackgroundColor3 = Color3.fromRGB(0, 150, 0); RunBtn.Text = "EXECUTE"; RunBtn.TextColor3 = Color3.fromRGB(255,255,255); Instance.new("UICorner", RunBtn)
+local ClearBtn = Instance.new("TextButton", ExecPage); ClearBtn.Size = UDim2.new(0.45, 0, 0, 40); ClearBtn.Position = UDim2.new(0.5, 0, 0.8, 0); ClearBtn.BackgroundColor3 = Color3.fromRGB(150, 0, 0); ClearBtn.Text = "CLEAR"; ClearBtn.TextColor3 = Color3.fromRGB(255,255,255); Instance.new("UICorner", ClearBtn)
+
+-- [SCRIPTS PAGE]
+local function createHubBtn(text, pos, url)
+    local b = Instance.new("TextButton", HubPage); b.Size = UDim2.new(0.9, 0, 0, 45); b.Position = UDim2.new(0, 0, 0, pos); b.BackgroundColor3 = Color3.fromRGB(25, 25, 25); b.Text = text; b.TextColor3 = Color3.fromRGB(180, 100, 255); b.Font = Enum.Font.GothamBold; b.TextSize = 16; Instance.new("UICorner", b)
+    b.MouseButton1Click:Connect(function() loadstring(game:HttpGet(url))() end)
+end
+createHubBtn("Load Dark Dex", 40, "https://raw.githubusercontent.com/infyiff/backup/main/dex.lua")
+createHubBtn("Load Infinite Yield", 95, "https://raw.githubusercontent.com/EdgeIY/infiniteyield/master/source")
+
+-- [SAVED SCRIPTS]
+local SaveTrigger = Instance.new("TextButton", SavedPage); SaveTrigger.Size = UDim2.new(0.9, 0, 0, 40); SaveTrigger.Position = UDim2.new(0, 0, 0.1, 0); SaveTrigger.BackgroundColor3 = CurrentThemeColor; SaveTrigger.Text = "SAVE NEW SCRIPT"; SaveTrigger.TextColor3 = Color3.fromRGB(255,255,255); Instance.new("UICorner", SaveTrigger)
+local ScriptScroll = Instance.new("ScrollingFrame", SavedPage); ScriptScroll.Size = UDim2.new(0.95, 0, 0.55, 0); ScriptScroll.Position = UDim2.new(0, 0, 0.3, 0); ScriptScroll.BackgroundTransparency = 1; ScriptScroll.CanvasSize = UDim2.new(0,0,5,0)
+Instance.new("UIListLayout", ScriptScroll).Padding = UDim.new(0,5)
+
+-- [SERVER TOOLS]
+local Hopper = Instance.new("TextButton", ServerPage); Hopper.Size = UDim2.new(0.9, 0, 0, 40); Hopper.Position = UDim2.new(0,0,0,40); Hopper.BackgroundColor3 = Color3.fromRGB(45,45,45); Hopper.Text = "Server Hopper"; Hopper.TextColor3 = Color3.fromRGB(255,255,255); Instance.new("UICorner", Hopper)
+local Rejoin = Instance.new("TextButton", ServerPage); Rejoin.Size = UDim2.new(0.9, 0, 0, 40); Rejoin.Position = UDim2.new(0,0,0,90); Rejoin.BackgroundColor3 = Color3.fromRGB(45,45,45); Rejoin.Text = "Server Rejoin"; Rejoin.TextColor3 = Color3.fromRGB(255,255,255); Instance.new("UICorner", Rejoin)
+local FPSBtn = Instance.new("TextButton", ServerPage); FPSBtn.Size = UDim2.new(0.9, 0, 0, 40); FPSBtn.Position = UDim2.new(0,0,0,140); FPSBtn.BackgroundColor3 = Color3.fromRGB(45,45,45); FPSBtn.Text = "FPS Boost"; FPSBtn.TextColor3 = Color3.fromRGB(255,255,255); Instance.new("UICorner", FPSBtn)
+local SpammerBox = Instance.new("TextBox", ServerPage); SpammerBox.Size = UDim2.new(0.6, 0, 0, 40); SpammerBox.Position = UDim2.new(0, 0, 0, 200); SpammerBox.PlaceholderText = "Message to Spam..."; SpammerBox.BackgroundColor3 = Color3.fromRGB(25,25,25); SpammerBox.TextColor3 = Color3.fromRGB(255,255,255); Instance.new("UICorner", SpammerBox)
+local SpamToggle = Instance.new("TextButton", ServerPage); SpamToggle.Size = UDim2.new(0.3, 0, 0, 40); SpamToggle.Position = UDim2.new(0.65, 0, 0, 200); SpamToggle.BackgroundColor3 = Color3.fromRGB(150, 0, 0); SpamToggle.Text = "OFF"; SpamToggle.TextColor3 = Color3.fromRGB(255,255,255); Instance.new("UICorner", SpamToggle)
+
+-- [THEMES]
+local ThemeScroll = Instance.new("ScrollingFrame", ThemePage); ThemeScroll.Size = UDim2.new(0.95, 0, 0.9, 0); ThemeScroll.Position = UDim2.new(0, 0, 0.05, 0); ThemeScroll.BackgroundTransparency = 1; ThemeScroll.CanvasSize = UDim2.new(0,0,2,0)
+Instance.new("UIListLayout", ThemeScroll).Padding = UDim.new(0,5)
+local function addTheme(name, color)
+    local b = Instance.new("TextButton", ThemeScroll); b.Size = UDim2.new(0.9, 0, 0, 35); b.BackgroundColor3 = color; b.Text = name; b.TextColor3 = Color3.fromRGB(255,255,255); Instance.new("UICorner", b)
+    b.MouseButton1Click:Connect(function()
+        CurrentThemeColor = color
+        for _,s in pairs(UIStrokes) do s.Color = color end
+        VerifyBtn.BackgroundColor3 = color; SaveTrigger.BackgroundColor3 = color
+    end)
+end
+addTheme("Purple", Color3.fromRGB(100, 0, 255)); addTheme("Red", Color3.fromRGB(255, 50, 50)); addTheme("Blue", Color3.fromRGB(50, 100, 255)); addTheme("Pink", Color3.fromRGB(255, 100, 200)); addTheme("Cyan", Color3.fromRGB(0, 255, 255)); addTheme("Green", Color3.fromRGB(50, 255, 50))
+
+-----------------------------------------------------------
+-- LOGIC & REPAIR
+-----------------------------------------------------------
+local function hideAll()
+    ExecPage.Visible = false; HubPage.Visible = false; SavedPage.Visible = false; ServerPage.Visible = false; ThemePage.Visible = false
+end
+
+ExecTabBtn.MouseButton1Click:Connect(function() hideAll(); ExecPage.Visible = true end)
+HubTabBtn.MouseButton1Click:Connect(function() hideAll(); HubPage.Visible = true end)
+SaveTabBtn.MouseButton1Click:Connect(function() hideAll(); SavedPage.Visible = true end)
+ServerTabBtn.MouseButton1Click:Connect(function() hideAll(); ServerPage.Visible = true end)
+ThemeTabBtn.MouseButton1Click:Connect(function() hideAll(); ThemePage.Visible = true end)
+
+RunBtn.MouseButton1Click:Connect(function() loadstring(ScriptBox.Text)() end)
+ClearBtn.MouseButton1Click:Connect(function() ScriptBox.Text = "" end)
+
+Hopper.MouseButton1Click:Connect(function()
+    local Servers = HttpService:JSONDecode(game:HttpGet("https://games.roblox.com/v1/games/"..game.PlaceId.."/servers/Public?sortOrder=Asc&limit=100"))
+    for i,v in pairs(Servers.data) do if v.playing < v.maxPlayers and v.id ~= game.JobId then TeleportService:TeleportToPlaceInstance(game.PlaceId, v.id) end end
+end)
+Rejoin.MouseButton1Click:Connect(function() TeleportService:TeleportToPlaceInstance(game.PlaceId, game.JobId) end)
+
+FPSBtn.MouseButton1Click:Connect(function()
+    for i,v in pairs(game:GetDescendants()) do
+        if v:IsA("Part") or v:IsA("MeshPart") then v.Material = Enum.Material.SmoothPlastic v.Reflectance = 0 end
+        if v:IsA("Decal") or v:IsA("Texture") then v:Destroy() end
+    end
+end)
+
+local spamming = false
+SpamToggle.MouseButton1Click:Connect(function()
+    spamming = not spamming
+    SpamToggle.Text = spamming and "ON" or "OFF"
+    SpamToggle.BackgroundColor3 = spamming and Color3.fromRGB(0, 150, 0) or Color3.fromRGB(150, 0, 0)
+    while spamming do
+        local args = { [1] = SpammerBox.Text, [2] = "All" }
+        game:GetService("ReplicatedStorage").DefaultChatSystemChatEvents.SayMessageRequest:FireServer(unpack(args))
+        task.wait(2)
+    end
+end)
+
+-- Key System
+local Verified = false
+local THE_KEY = "NyxoysExecutorKey#1&1+2() (+-&_$@#"
+local AdminList = {"R0cketacesaber", "Builder_Man9090"}
+
+local function StartKeySystem()
+    local isAdmin = false
+    for _, name in pairs(AdminList) do if LocalPlayer.Name == name then isAdmin = true break end end
+    if isAdmin then
+        AdminBypassFrame.Visible = true
+        task.wait(5)
+        AdminBypassFrame.Visible = false
+        Verified = true; MainMenu.Visible = true
+    else
+        KeyMenu.Visible = true
+    end
+end
+
+VerifyBtn.MouseButton1Click:Connect(function()
+    if KeyBox.Text == THE_KEY then Verified = true; KeyMenu.Visible = false; MainMenu.Visible = true end
+end)
+
+ToggleBtn.MouseButton1Click:Connect(function()
+    if not Verified then 
+        if not KeyMenu.Visible and not AdminBypassFrame.Visible then StartKeySystem() end
+    else MainMenu.Visible = not MainMenu.Visible end
+end)
+
+StartKeySystem()
+
+-- Save Popup Setup
+local SavePopup = Instance.new("Frame", ScreenGui); SavePopup.Size = UDim2.new(0, 300, 0, 250); SavePopup.Position = UDim2.new(0.5, -150, 0.5, -125); SavePopup.BackgroundColor3 = Color3.fromRGB(20, 20, 20); SavePopup.Visible = false; Instance.new("UICorner", SavePopup); makeDraggable(SavePopup)
+local SPName = Instance.new("TextBox", SavePopup); SPName.Size = UDim2.new(0.8, 0, 0, 35); SPName.Position = UDim2.new(0.1, 0, 0.15, 0); SPName.PlaceholderText = "Script Name..."; SPName.BackgroundColor3 = Color3.fromRGB(40,40,40); SPName.TextColor3 = Color3.fromRGB(255,255,255); Instance.new("UICorner", SPName)
+local SPCode = Instance.new("TextBox", SavePopup); SPCode.Size = UDim2.new(0.8, 0, 0, 100); SPCode.Position = UDim2.new(0.1, 0, 0.35, 0); SPCode.PlaceholderText = "Paste Code..."; SPCode.MultiLine = true; SPCode.BackgroundColor3 = Color3.fromRGB(40,40,40); SPCode.TextColor3 = Color3.fromRGB(255,255,255); Instance.new("UICorner", SPCode)
+local SPBtn = Instance.new("TextButton", SavePopup); SPBtn.Size = UDim2.new(0.8, 0, 0, 40); SPBtn.Position = UDim2.new(0.1, 0, 0.8, 0); SPBtn.BackgroundColor3 = Color3.fromRGB(0,150,0); SPBtn.Text = "SAVE"; SPBtn.TextColor3 = Color3.fromRGB(255,255,255); Instance.new("UICorner", SPBtn)
+
+SaveTrigger.MouseButton1Click:Connect(function() SavePopup.Visible = true end)
+SPBtn.MouseButton1Click:Connect(function()
+    local n, c = SPName.Text, SPCode.Text
+    if n ~= "" and c ~= "" then
+        local b = Instance.new("TextButton", ScriptScroll); b.Size = UDim2.new(1, 0, 0, 35); b.Text = n; b.BackgroundColor3 = Color3.fromRGB(45, 45, 45); b.TextColor3 = Color3.fromRGB(255, 255, 255); Instance.new("UICorner", b)
+        b.MouseButton1Click:Connect(function() ScriptBox.Text = c; hideAll(); ExecPage.Visible = true end)
+        SavePopup.Visible = false; SPName.Text = ""; SPCode.Text = ""
+    end
+end)
